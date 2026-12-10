@@ -1,0 +1,50 @@
+# ai-sast
+
+A small AI-powered static application security testing (SAST) tool, built step by step to learn how tools like Endor Labs AI SAST work.
+
+**The idea:** a classic scanner (Bandit) finds suspicious code, then an LLM reads each finding together with the code around it and decides whether it is a real, exploitable vulnerability, and suggests a fix.
+
+```
+code -> scanner (rules) -> findings -> LLM triage -> real issues + fixes -> report
+```
+
+## Build stages
+
+- [x] **Stage 1:** Project setup and a vulnerable test app
+- [ ] **Stage 2:** Run the scanner from Python and normalise its findings
+- [ ] **Stage 3:** Pull code context around each finding
+- [ ] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
+- [ ] **Stage 5:** LLM fix suggestions
+- [ ] **Stage 6:** Report (Markdown / HTML) and CLI
+
+## Test target
+
+`targets/vuln_app/app.py` is a deliberately vulnerable Flask app. Every route is labelled:
+
+- **REAL**: a genuine vulnerability
+- **DECOY**: looks dangerous to a rule-based scanner, but is safe
+
+The decoys are the point. They show why rules alone produce false positives.
+
+### Baseline: Bandit on its own
+
+Running `bandit -r targets/vuln_app` gives **12 findings**:
+
+| Result | Count | Examples |
+|---|---|---|
+| Real vulnerabilities found | 6 | SQL injection, command injection, pickle, eval, debug mode, hardcoded secret key |
+| Noise (decoys + import warnings) | 6 | allow-listed SQL, fixed shell command, MD5 cache key, "pickle/subprocess imported" |
+| Real issue missed | 1 | `API_KEY` hardcoded on line 23 |
+
+About half of the output is noise. The goal of this project is to cut that noise with AI triage.
+
+## Setup (Windows)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+bandit -r targets/vuln_app
+```
+
+> ⚠️ `targets/vuln_app` is intentionally insecure. Never deploy or run it on a public network.
