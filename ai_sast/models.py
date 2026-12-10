@@ -23,5 +23,9 @@ class Finding:
     code: str            # the flagged code snippet
     cwe: int | None = None  # CWE number, e.g. 89 = SQL injection
 
+    # Filled in by Stage 3 (context.py)
+    function: str = ""   # name of the function the finding is in
+    context: str = ""    # the whole function's code, with line numbers
+
     def to_dict(self) -> dict:
         return asdict(self)

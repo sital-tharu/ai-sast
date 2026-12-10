@@ -12,7 +12,7 @@ code -> scanner (rules) -> findings -> LLM triage -> real issues + fixes -> repo
 
 - [x] **Stage 1:** Project setup and a vulnerable test app
 - [x] **Stage 2:** Run the scanner from Python and normalise its findings
-- [ ] **Stage 3:** Pull code context around each finding
+- [x] **Stage 3:** Pull code context around each finding
 - [ ] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
 - [ ] **Stage 5:** LLM fix suggestions
 - [ ] **Stage 6:** Report (Markdown / HTML) and CLI
@@ -44,7 +44,8 @@ About half of the output is noise. The goal of this project is to cut that noise
 ai-sast/
 ├── ai_sast/
 │   ├── models.py     # Finding: one common shape for every scanner's output
-│   └── scanner.py    # runs Bandit, converts JSON output into Finding objects
+│   ├── scanner.py    # runs Bandit, converts JSON output into Finding objects
+│   └── context.py    # uses Python's ast to attach the whole enclosing function to each finding
 ├── targets/vuln_app/ # deliberately vulnerable test app
 ├── main.py           # entry point: python main.py targets/vuln_app
 └── reports/          # generated output (git-ignored)
