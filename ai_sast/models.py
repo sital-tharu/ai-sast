@@ -1,0 +1,27 @@
+"""
+Data models shared by every stage of the pipeline.
+
+Each scanner (Bandit today, maybe Semgrep later) has its own output format.
+We convert all of them into one Finding shape, so the later stages
+(context, triage, fixes, report) never need to know which scanner was used.
+"""
+
+from dataclasses import dataclass, asdict
+
+
+@dataclass
+class Finding:
+    id: str              # our own short id, e.g. "F01"
+    tool: str            # which scanner found it, e.g. "bandit"
+    rule_id: str         # the scanner's rule, e.g. "B608"
+    rule_name: str       # human-readable rule name, e.g. "hardcoded_sql_expressions"
+    message: str         # what the scanner says is wrong
+    severity: str        # LOW / MEDIUM / HIGH (scanner's guess)
+    confidence: str      # LOW / MEDIUM / HIGH (scanner's guess)
+    file: str            # path to the file
+    line: int            # line number of the finding
+    code: str            # the flagged code snippet
+    cwe: int | None = None  # CWE number, e.g. 89 = SQL injection
+
+    def to_dict(self) -> dict:
+        return asdict(self)
