@@ -13,7 +13,7 @@ code -> scanner (rules) -> findings -> LLM triage -> real issues + fixes -> repo
 - [x] **Stage 1:** Project setup and a vulnerable test app
 - [x] **Stage 2:** Run the scanner from Python and normalise its findings
 - [x] **Stage 3:** Pull code context around each finding
-- [ ] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
+- [x] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
 - [ ] **Stage 5:** LLM fix suggestions
 - [ ] **Stage 6:** Report (Markdown / HTML) and CLI
 
@@ -45,9 +45,12 @@ ai-sast/
 ├── ai_sast/
 │   ├── models.py     # Finding: one common shape for every scanner's output
 │   ├── scanner.py    # runs Bandit, converts JSON output into Finding objects
-│   └── context.py    # uses Python's ast to attach the whole enclosing function to each finding
+│   ├── context.py    # uses Python's ast to attach the whole enclosing function to each finding
+│   └── triage.py     # asks Gemini whether each finding is real, using structured JSON output
 ├── targets/vuln_app/ # deliberately vulnerable test app
 ├── main.py           # entry point: python main.py targets/vuln_app
+├── list_models.py    # prints the Gemini models your key can use
+├── .env.example      # copy to .env and add your GEMINI_API_KEY
 └── reports/          # generated output (git-ignored)
 ```
 
@@ -57,6 +60,7 @@ ai-sast/
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
+copy .env.example .env   # then paste your key from https://aistudio.google.com/apikey
 python main.py targets/vuln_app
 ```
 

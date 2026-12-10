@@ -27,5 +27,11 @@ class Finding:
     function: str = ""   # name of the function the finding is in
     context: str = ""    # the whole function's code, with line numbers
 
+    # Filled in by Stage 4 (triage.py)
+    verdict: str = ""            # true_positive / false_positive / unknown
+    triage_confidence: str = ""  # low / medium / high
+    reason: str = ""             # why the LLM decided this
+    attack_example: str = ""     # example attacker input, for real issues
+
     def to_dict(self) -> dict:
         return asdict(self)
