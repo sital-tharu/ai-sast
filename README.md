@@ -11,7 +11,7 @@ code -> scanner (rules) -> findings -> LLM triage -> real issues + fixes -> repo
 ## Build stages
 
 - [x] **Stage 1:** Project setup and a vulnerable test app
-- [ ] **Stage 2:** Run the scanner from Python and normalise its findings
+- [x] **Stage 2:** Run the scanner from Python and normalise its findings
 - [ ] **Stage 3:** Pull code context around each finding
 - [ ] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
 - [ ] **Stage 5:** LLM fix suggestions
@@ -38,13 +38,25 @@ Running `bandit -r targets/vuln_app` gives **12 findings**:
 
 About half of the output is noise. The goal of this project is to cut that noise with AI triage.
 
+## Project structure
+
+```
+ai-sast/
+├── ai_sast/
+│   ├── models.py     # Finding: one common shape for every scanner's output
+│   └── scanner.py    # runs Bandit, converts JSON output into Finding objects
+├── targets/vuln_app/ # deliberately vulnerable test app
+├── main.py           # entry point: python main.py targets/vuln_app
+└── reports/          # generated output (git-ignored)
+```
+
 ## Setup (Windows)
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-bandit -r targets/vuln_app
+python main.py targets/vuln_app
 ```
 
 > ⚠️ `targets/vuln_app` is intentionally insecure. Never deploy or run it on a public network.
