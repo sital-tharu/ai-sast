@@ -21,8 +21,10 @@ Pipeline: Bandit scans code -> attach full function context -> Gemini triages ea
 ## Code layout
 - `ai_sast/models.py`: `Finding` dataclass, the one shape every stage uses
 - `ai_sast/scanner.py`: runs Bandit (`python -m bandit ... -f json`), exit code 1 = issues found, not an error
-- `ai_sast/context.py`: uses `ast` to attach the whole enclosing function (with decorators, line numbers, `>>` on the flagged line); falls back to +/-5 lines at module level
-- `ai_sast/triage.py`: Gemini structured output (`TriageResult` Pydantic model, `response_json_schema`), temperature 0, retries on 429 and 5xx
+- `ai_sast/context.py`: uses `ast` to attach the whole enclosing function (with decorators, line numbers, `>>` on the flagged line); at module level uses whole top-level statements within 5 lines
+- `ai_sast/llm.py`: shared `ask(prompt, system, schema)`: Gemini structured output, temperature 0, retries on 429 and 5xx
+- `ai_sast/triage.py`: `TriageResult` verdicts
+- `ai_sast/remediate.py`: `FixSuggestion` for true positives, validated with `ast.parse`, diff with `difflib`
 - `main.py`: runs the pipeline, saves `reports/findings.json`
 - `list_models.py`: lists models the key can use
 - `targets/vuln_app/app.py`: deliberately vulnerable Flask app; every route is labelled REAL or DECOY in comments
@@ -36,8 +38,8 @@ Pipeline: Bandit scans code -> attach full function context -> Gemini triages ea
 - [x] Stage 1: project setup + vulnerable test app
 - [x] Stage 2: run Bandit from Python, normalise to `Finding`
 - [x] Stage 3: function-level context with `ast`
-- [~] Stage 4: Gemini triage. Code written; first real run hit a 503, retry for 5xx added. **Next: run it, then compare Gemini's verdicts with the ground truth above.**
-- [ ] Stage 5: LLM fix suggestions for true positives
+- [x] Stage 4: Gemini triage. 12/12 correct on label-free `targets/vuln_app_clean` (first run on labelled app leaked answers via comments)
+- [x] Stage 5: fix suggestions (`remediate.py`) with deterministic checks: ast.parse validity + difflib diff. Shared Gemini logic moved to `llm.py`. Module-level context now uses whole top-level statements so every snippet parses.
 - [ ] Stage 6: Markdown/HTML report and a proper CLI
 
 ## Ideas for later

@@ -7,14 +7,12 @@ fixed JSON shape (structured output), so our code can read the verdict
 reliably instead of parsing free text.
 """
 
-import os
 import time
 from typing import Literal
 
-from google import genai
-from google.genai import errors
 from pydantic import BaseModel, Field
 
+from ai_sast.llm import ask
 from ai_sast.models import Finding
 
 
@@ -70,13 +68,9 @@ Is this a real, exploitable vulnerability?"""
 def triage_findings(findings: list[Finding], delay: float = 5.0) -> list[Finding]:
     """Ask Gemini to triage every finding. Fills verdict / reason fields."""
 
-    # genai.Client() reads the GEMINI_API_KEY environment variable.
-    client = genai.Client()
-    model = os.getenv("GEMINI_MODEL", "gemini-flash-latest")
-
     for i, f in enumerate(findings, start=1):
         print(f"  Triaging {f.id} ({i}/{len(findings)})...", flush=True)
-        result = _ask_with_retry(client, model, build_prompt(f))
+        result = ask(build_prompt(f), SYSTEM_PROMPT, TriageResult)
 
         f.verdict = result.verdict
         f.triage_confidence = result.confidence
@@ -89,41 +83,3 @@ def triage_findings(findings: list[Finding], delay: float = 5.0) -> list[Finding
             time.sleep(delay)
 
     return findings
-
-
-def _ask_with_retry(client, model: str, prompt: str, retries: int = 3) -> TriageResult:
-    for attempt in range(retries):
-        try:
-            response = client.models.generate_content(
-                model=model,
-                contents=prompt,
-                config={
-                    "system_instruction": SYSTEM_PROMPT,
-                    "temperature": 0,  # same input -> same answer, as far as possible
-                    "response_mime_type": "application/json",
-                    "response_json_schema": TriageResult.model_json_schema(),
-                },
-            )
-            return TriageResult.model_validate_json(response.text)
-
-        except errors.ClientError as e:
-            # 429 = too many requests. Wait longer each time, then try again.
-            if e.code == 429 and attempt < retries - 1:
-                wait = 30 * (attempt + 1)
-                print(f"  Rate limited, waiting {wait}s...")
-                time.sleep(wait)
-            else:
-                raise
-
-        except errors.ServerError as e:
-            # 5xx = Google's side (e.g. 503 "model overloaded"). Usually
-            # temporary, so wait and retry instead of crashing.
-            if attempt < retries - 1:
-                wait = 20 * (attempt + 1)
-                print(f"  Server busy ({e.code}), waiting {wait}s...")
-                time.sleep(wait)
-            else:
-                raise
-
-    raise RuntimeError("Unreachable")
-

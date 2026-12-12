@@ -33,5 +33,12 @@ class Finding:
     reason: str = ""             # why the LLM decided this
     attack_example: str = ""     # example attacker input, for real issues
 
+    # Filled in by Stage 5 (remediate.py), only for true positives
+    fix_risk: str = ""           # what an attacker could do
+    fix_explanation: str = ""    # what the fix changes and why
+    fixed_code: str = ""         # the corrected code
+    fix_diff: str = ""           # unified diff: original -> fixed
+    fix_valid: bool | None = None  # did the fix parse as valid Python?
+
     def to_dict(self) -> dict:
         return asdict(self)

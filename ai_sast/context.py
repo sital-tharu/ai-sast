@@ -15,8 +15,9 @@ from pathlib import Path
 
 from ai_sast.models import Finding
 
-# How many lines to show above and below when the finding is not inside a
-# function (e.g. an import or a global variable at the top of the file).
+# When the finding is not inside a function (an import, a global variable,
+# an `if __name__ == "__main__":` block), we include neighbouring top-level
+# statements that start/end within this many lines of the finding.
 WINDOW = 5
 
 
@@ -33,6 +34,31 @@ def _enclosing_function(tree: ast.AST, line: int) -> ast.AST | None:
                 if best is None or start >= best[0]:
                     best = (start, node)
     return best
+
+
+def _module_block(tree: ast.Module, line: int) -> tuple[int, int]:
+    """
+    For code outside any function: return (start, end) covering the top-level
+    statement that contains `line`, plus neighbouring top-level statements
+    within WINDOW lines. Always whole statements, so the snippet is valid
+    Python. Neighbouring functions/classes are skipped (they are separate units).
+    """
+    defs = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+    body = tree.body
+
+    # The top-level statement that contains the flagged line
+    idx = next(
+        (i for i, s in enumerate(body) if s.lineno <= line <= s.end_lineno), None
+    )
+    if idx is None:
+        return line, line
+
+    lo = hi = idx
+    while lo > 0 and not isinstance(body[lo - 1], defs) and body[lo - 1].lineno >= line - WINDOW:
+        lo -= 1
+    while hi < len(body) - 1 and not isinstance(body[hi + 1], defs) and body[hi + 1].end_lineno <= line + WINDOW:
+        hi += 1
+    return body[lo].lineno, body[hi].end_lineno
 
 
 def _number_lines(lines: list[str], start: int, flagged: int) -> str:
@@ -61,9 +87,8 @@ def add_context(findings: list[Finding]) -> list[Finding]:
             end = node.end_lineno
             f.function = node.name
         else:
-            # Module-level code: take a window of lines around the finding.
-            start = max(1, f.line - WINDOW)
-            end = min(len(lines), f.line + WINDOW)
+            # Module-level code: take whole top-level statements around it.
+            start, end = _module_block(tree, f.line)
             f.function = "<module>"
 
         f.context = _number_lines(lines[start - 1:end], start, f.line)

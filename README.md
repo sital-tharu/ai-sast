@@ -14,7 +14,7 @@ code -> scanner (rules) -> findings -> LLM triage -> real issues + fixes -> repo
 - [x] **Stage 2:** Run the scanner from Python and normalise its findings
 - [x] **Stage 3:** Pull code context around each finding
 - [x] **Stage 4:** LLM triage (real / false positive / unknown, with a reason)
-- [ ] **Stage 5:** LLM fix suggestions
+- [x] **Stage 5:** LLM fix suggestions
 - [ ] **Stage 6:** Report (Markdown / HTML) and CLI
 
 ## Test target
@@ -38,6 +38,14 @@ Running `bandit -r targets/vuln_app` gives **12 findings**:
 
 About half of the output is noise. The goal of this project is to cut that noise with AI triage.
 
+### Result: Bandit + AI triage (Stage 4, label-free target)
+
+| | Bandit alone | Bandit + AI triage |
+|---|---|---|
+| Findings shown | 12 | 6 |
+| Real bugs among them | 6 (50%) | 6 (100%) |
+| Real bugs thrown away | n/a | 0 |
+
 ## Project structure
 
 ```
@@ -46,8 +54,11 @@ ai-sast/
 │   ├── models.py     # Finding: one common shape for every scanner's output
 │   ├── scanner.py    # runs Bandit, converts JSON output into Finding objects
 │   ├── context.py    # uses Python's ast to attach the whole enclosing function to each finding
-│   └── triage.py     # asks Gemini whether each finding is real, using structured JSON output
-├── targets/vuln_app/ # deliberately vulnerable test app
+│   ├── llm.py        # shared Gemini helper: structured output + retries on 429/5xx
+│   ├── triage.py     # asks Gemini whether each finding is real
+│   └── remediate.py  # asks Gemini for a fix, then verifies it parses and shows a diff
+├── targets/vuln_app/       # deliberately vulnerable test app (labelled)
+├── targets/vuln_app_clean/ # same app with labels removed, for fair testing
 ├── main.py           # entry point: python main.py targets/vuln_app
 ├── list_models.py    # prints the Gemini models your key can use
 ├── .env.example      # copy to .env and add your GEMINI_API_KEY
@@ -61,7 +72,7 @@ python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 copy .env.example .env   # then paste your key from https://aistudio.google.com/apikey
-python main.py targets/vuln_app
+python main.py targets/vuln_app_clean
 ```
 
 > ⚠️ `targets/vuln_app` is intentionally insecure. Never deploy or run it on a public network.
